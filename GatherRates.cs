@@ -12,7 +12,7 @@ using static RandomItemDispenser;
 
 namespace Oxide.Plugins
 {
-    [Info("Gather Rates", "WhiteThunder", "0.2.1")]
+    [Info("Gather Rates", "WhiteThunder", "0.2.2")]
     [Description("Allows altering gather rates based on player permission.")]
     internal class GatherRates : CovalencePlugin
     {
@@ -99,7 +99,7 @@ namespace Oxide.Plugins
             }
         }
 
-        private object OnCollectiblePickup(CollectibleEntity entity, BasePlayer player)
+        private object OnCollectiblePickup(CollectibleEntity entity, BasePlayer player, bool eat)
         {
             if (entity.IsDestroyed)
             {
@@ -127,6 +127,20 @@ namespace Oxide.Plugins
                 {
                     item.Remove();
                     continue;
+                }
+
+                if (eat && item.info.category == ItemCategory.Food && player != null)
+                {
+                    var itemModConsume = item.info.GetComponent<ItemModConsume>();
+                    if (itemModConsume != null)
+                    {
+                        itemModConsume.DoAction(item, player);
+                        if (item.amount <= 0)
+                        {
+                            // Item was fully consumed, so there is no remainder that needs to be given to the player.
+                            continue;
+                        }
+                    }
                 }
 
                 if ((object)player != null)
